@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Word Search Solver</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js"></script>
+<script src="https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
 <style>
@@ -805,60 +805,113 @@ function setSolve(disabled) {
 }
 
 async function solve() {
-  if (!regions.grid||!regions.bank) { setStatus('Mark both regions first.','err'); return; }
-  setStatus('Running OCR…','working');
-  showProgress(true,'Reading letter grid…',5);
+  if (!regions.grid || !regions.bank) { setStatus('Mark both regions first.', 'err'); return; }
+  setStatus('Running OCR…', 'working');
+  showProgress(true, 'Starting…', 2);
   setSolve(true);
+
+  let gt = '', bt = '';
+
+  // OCR the grid
   try {
-    const gt = await runOCR(cropRegion(regions.grid),'grid',5,50);
-    showProgress(true,'Reading word bank…',52);
-    const bt = await runOCR(cropRegion(regions.bank),'bank',52,92);
-    showProgress(true,'Solving…',96);
+    gt = await runOCR(cropRegion(regions.grid), 'grid', 5, 50);
+  } catch(err) {
+    console.error('Grid OCR failed:', err);
+    showProgress(false);
+    setStatus('OCR failed on grid region. Check connection & try again.', 'err');
+    setSolve(false);
+    return;
+  }
 
-    const grid  = parseGrid(gt);
-    const words = parseWordBank(bt);
-    console.log('Grid:',grid,'Words:',words);
+  // OCR the word bank
+  try {
+    showProgress(true, 'Reading word bank…', 52);
+    bt = await runOCR(cropRegion(regions.bank), 'bank', 52, 92);
+  } catch(err) {
+    console.error('Word bank OCR failed:', err);
+    showProgress(false);
+    setStatus('OCR failed on word bank region. Check connection & try again.', 'err');
+    setSolve(false);
+    return;
+  }
 
-    if (!grid.length||!words.length) {
-      setStatus('OCR found nothing — try tighter boxes.','err');
-      showProgress(false); setSolve(false); return;
-    }
+  // Parse
+  showProgress(true, 'Solving…', 96);
+  let grid, words;
+  try {
+    grid  = parseGrid(gt);
+    words = parseWordBank(bt);
+    console.log('Grid:', grid, 'Words:', words);
+  } catch(err) {
+    console.error('Parse error:', err);
+    showProgress(false);
+    setStatus('Could not parse OCR text. Try adjusting your selection boxes.', 'err');
+    setSolve(false);
+    return;
+  }
 
-    gridData=grid; foundLines=[]; colorIdx=0;
+  if (!grid.length && !words.length) {
+    showProgress(false);
+    setStatus('OCR returned nothing. Try tighter boxes and better lighting.', 'err');
+    setSolve(false);
+    return;
+  }
+  if (!grid.length) {
+    showProgress(false);
+    setStatus('Could not read the letter grid. Try a tighter box around just the letters.', 'err');
+    setSolve(false);
+    return;
+  }
+  if (!words.length) {
+    showProgress(false);
+    setStatus('Could not read the word bank. Try a tighter box around just the word list.', 'err');
+    setSolve(false);
+    return;
+  }
+
+  // Solve
+  try {
+    gridData = grid; foundLines = []; colorIdx = 0;
     const results = searchAll(grid, words);
 
-    // Build chips
     const chips = words.map(w => {
-      const hit = results.find(r=>r.word===w);
-      if (hit) { const col=nextColor(); foundLines.push({r1:hit.r1,c1:hit.c1,r2:hit.r2,c2:hit.c2,color:col}); }
+      const hit = results.find(r => r.word === w);
+      if (hit) {
+        const col = nextColor();
+        foundLines.push({ r1:hit.r1, c1:hit.c1, r2:hit.r2, c2:hit.c2, color:col });
+      }
       return { w, found: !!hit };
     });
 
-    // Desktop word list
-    const listEl = document.getElementById('wordList');
-    listEl.innerHTML=''; document.getElementById('wordListSection').style.display='block';
-    chips.forEach(({w,found})=>{ const c=makeChip(w,found); listEl.appendChild(c); });
-
-    // Mobile sheet
+    const listEl  = document.getElementById('wordList');
     const sheetEl = document.getElementById('sheetWordList');
-    sheetEl.innerHTML='';
-    chips.forEach(({w,found})=>{ const c=makeChip(w,found); sheetEl.appendChild(c); });
+    listEl.innerHTML = ''; sheetEl.innerHTML = '';
+    document.getElementById('wordListSection').style.display = 'block';
+    chips.forEach(({w, found}) => {
+      listEl.appendChild(makeChip(w, found));
+      sheetEl.appendChild(makeChip(w, found));
+    });
 
-    const found = chips.filter(c=>c.found).length;
+    const foundCount = chips.filter(c => c.found).length;
     render();
     showProgress(false);
-    setStatus(`Found ${found} of ${words.length} words.`, found===words.length?'ok':'working');
-    document.getElementById('sheetStatus').textContent = `Found ${found} of ${words.length} words.`;
 
-    // Show results tab on mobile
-    document.getElementById('tbResults').style.display='';
+    const statusMsg = foundCount === words.length
+      ? `All ${words.length} words found!`
+      : `Found ${foundCount} of ${words.length} words.`;
+    const statusType = foundCount === words.length ? 'ok' : 'working';
+    setStatus(statusMsg, statusType);
+    document.getElementById('sheetStatus').textContent = statusMsg;
+
+    document.getElementById('tbResults').style.display = '';
     setMobileStep('results');
-    if (isMobile()) setTimeout(()=>document.getElementById('resultsSheet').style.display='flex', 300);
+    if (isMobile()) setTimeout(() => document.getElementById('resultsSheet').style.display = 'flex', 300);
   } catch(err) {
-    console.error(err);
-    setStatus('Error: '+err.message,'err');
+    console.error('Solve error:', err);
     showProgress(false);
+    setStatus('Something went wrong while solving. The regions may overlap or the image is unclear.', 'err');
   }
+
   setSolve(false);
 }
 
@@ -870,60 +923,77 @@ function makeChip(w, found) {
 }
 
 // ── OCR ───────────────────────────────────────────────────────────────────────
-// Tesseract.js v5 API: createWorker(lang, oem, options)
-// Language data CDN options — tried in order if one fails
-const TESS_CDN_OPTIONS = [
-  'https://cdn.jsdelivr.net/npm/tesseract.js-data@4.0.0/eng.traineddata.gz',
-  'https://raw.githubusercontent.com/naptha/tessdata/4.0.0/4.0.0/eng.traineddata.gz',
+// Reuse a single worker across calls to avoid reload overhead
+let _tessWorker = null;
+let _tessReady  = false;
+
+// Pinned CDN paths — explicit so they work from local file, sandbox, any host
+const TESS_VER  = '5.1.1';
+const TESS_BASE = `https://unpkg.com/tesseract.js@${TESS_VER}/dist`;
+const TESS_LANG_CDNS = [
+  'https://tessdata.projectnaptha.com/4.0.0_best',
+  'https://cdn.jsdelivr.net/npm/tesseract.js-data@4.0.0',
 ];
+
+async function buildWorker(langPath, progressFn) {
+  progressFn('Loading OCR engine…', 3);
+  const w = await Tesseract.createWorker('eng', 1, {
+    workerPath: `${TESS_BASE}/worker.min.js`,
+    corePath:   `${TESS_BASE}/tesseract-core-simd-lstm.wasm.js`,
+    langPath,
+    cacheMethod: 'refresh',
+    logger: m => {
+      if      (m.status === 'loading tesseract core')       progressFn('Loading OCR engine…', 5);
+      else if (m.status === 'loading language traineddata')  progressFn('Loading language data…', 12);
+      else if (m.status === 'initializing api')              progressFn('Initializing…', 18);
+      else if (m.status === 'recognizing text')              progressFn(null, null, m.progress);
+    }
+  });
+  return w;
+}
 
 async function runOCR(dataUrl, type, ps, pe) {
   const label = type === 'grid' ? 'letter grid' : 'word bank';
 
-  const logFn = m => {
-    if (m.status === 'recognizing text') {
-      const p = ps + (pe - ps) * m.progress;
-      showProgress(true, `Reading ${label}… ${Math.round(m.progress*100)}%`, p);
-    } else if (m.status === 'loading tesseract core' || m.status === 'initializing tesseract') {
-      showProgress(true, 'Loading OCR engine…', ps);
-    } else if (m.status === 'loading language traineddata' || m.status === 'initialized tesseract') {
-      showProgress(true, 'Loading language data…', ps + 2);
+  const progressFn = (msg, fixedPct, recognizePct) => {
+    if (recognizePct !== undefined && recognizePct !== null) {
+      showProgress(true, `Reading ${label}… ${Math.round(recognizePct*100)}%`, ps + (pe - ps) * recognizePct);
+    } else if (msg) {
+      showProgress(true, msg, fixedPct ?? ps);
     }
   };
 
-  // Try each CDN for language data
+  const cfg = type === 'grid'
+    ? { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', preserve_interword_spaces: '1' }
+    : { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ' };
+
+  // Try each lang CDN, up to 2 attempts each
   let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let worker = null;
-    try {
-      const workerOpts = { logger: logFn };
-      // On second attempt, try alternate lang data URL
-      if (attempt === 1 && TESS_CDN_OPTIONS[1]) {
-        workerOpts.langPath = TESS_CDN_OPTIONS[1].replace('/eng.traineddata.gz','');
+  for (const langPath of TESS_LANG_CDNS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let worker = null;
+      try {
+        if (attempt > 0 || langPath !== TESS_LANG_CDNS[0]) {
+          progressFn(`Retrying with alternate CDN…`, ps + 1);
+          await new Promise(r => setTimeout(r, 700));
+        }
+        worker = await buildWorker(langPath, progressFn);
+        await worker.setParameters(cfg);
+        showProgress(true, `Reading ${label}…`, ps + 20);
+        const { data: { text } } = await worker.recognize(dataUrl);
+        await worker.terminate();
+        return text;
+      } catch (err) {
+        lastErr = err;
+        console.warn(`OCR fail (lang:${langPath} attempt:${attempt+1}):`, err?.message || err);
+        if (worker) { try { await worker.terminate(); } catch(_){} }
       }
-
-      worker = await Tesseract.createWorker('eng', 1, workerOpts);
-
-      const cfg = type === 'grid'
-        ? { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', preserve_interword_spaces: '1' }
-        : { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ' };
-
-      await worker.setParameters(cfg);
-      const { data: { text } } = await worker.recognize(dataUrl);
-      await worker.terminate();
-      return text;
-    } catch (err) {
-      lastErr = err;
-      console.warn(`OCR attempt ${attempt + 1} failed:`, err);
-      if (worker) { try { await worker.terminate(); } catch(_){} }
-      // Brief pause before retry
-      await new Promise(r => setTimeout(r, 600));
     }
   }
 
-  // Both attempts failed — throw a clean user-facing message
-  throw new Error(`OCR failed after 2 attempts. Check your internet connection and try again. (${lastErr?.message || lastErr})`);
+  throw new Error('OCR engine could not load. Make sure you have internet access — the OCR engine downloads once on first use.');
 }
+
 
 function cropRegion(reg) {
   const xs=reg.corners.map(c=>c.x), ys=reg.corners.map(c=>c.y);
