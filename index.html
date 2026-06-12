@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Word Search Solver</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,69 +11,75 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --paper:   #F7F4EE;
-    --paper2:  #EEE9DF;
-    --ink:     #2B2520;
-    --ink-mid: #5C524A;
+    --paper:    #F7F4EE;
+    --paper2:   #EEE9DF;
+    --ink:      #2B2520;
+    --ink-mid:  #5C524A;
     --ink-faint:#AEA49A;
-    --rule:    #D9D2C5;
-    --yellow:  #D4A843;
-    --red:     #C84B31;
-    --found:   #4A8C3F;
+    --rule:     #D9D2C5;
+    --yellow:   #D4A843;
+    --red:      #C84B31;
+    --found:    #4A8C3F;
   }
 
-  html, body {
-    height: 100%;
-    overflow: hidden;
-  }
+  html, body { height: 100%; overflow: hidden; }
 
   body {
     background: var(--paper);
     color: var(--ink);
     font-family: 'DM Sans', sans-serif;
-    font-weight: 400;
     display: flex;
     flex-direction: column;
   }
 
-  /* ── Header ── */
+  /* ── Header ─────────────────────────────────────────── */
   header {
     display: flex;
-    align-items: baseline;
-    gap: 16px;
-    padding: 13px 24px 11px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 18px 9px;
     border-bottom: 2px solid var(--ink);
     background: var(--paper);
     flex-shrink: 0;
+    gap: 12px;
   }
+
+  .header-left { display: flex; align-items: baseline; gap: 12px; flex-shrink: 0; }
 
   .wordmark {
     font-family: 'Playfair Display', serif;
-    font-size: 22px;
+    font-size: 20px;
     color: var(--ink);
     letter-spacing: -0.3px;
+    white-space: nowrap;
   }
-
-  .wordmark em {
-    color: var(--red);
-    font-style: normal;
-  }
+  .wordmark em { color: var(--red); font-style: normal; }
 
   .tagline {
-    font-size: 12px;
+    font-size: 11px;
     color: var(--ink-mid);
     font-weight: 300;
-    letter-spacing: 0.2px;
+    white-space: nowrap;
   }
 
-  /* ── Layout ── */
-  .main {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
+  /* mobile hamburger */
+  .menu-btn {
+    display: none;
+    background: none;
+    border: 1.5px solid var(--rule);
+    border-radius: 4px;
+    padding: 6px 9px;
+    cursor: pointer;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1;
+    flex-shrink: 0;
   }
 
-  /* ── Sidebar — notepad feel ── */
+  /* ── Main split ─────────────────────────────────────── */
+  .main { display: flex; flex: 1; overflow: hidden; position: relative; }
+
+  /* ── Sidebar ─────────────────────────────────────────── */
   .sidebar {
     width: 252px;
     flex-shrink: 0;
@@ -83,22 +89,18 @@
     flex-direction: column;
     overflow-y: auto;
     position: relative;
-
-    /* lined paper */
-    background-image:
-      linear-gradient(var(--rule) 1px, transparent 1px);
+    background-image: linear-gradient(var(--rule) 1px, transparent 1px);
     background-size: 100% 28px;
     background-attachment: local;
+    transition: transform 0.25s ease;
   }
 
-  /* red margin rule */
   .sidebar::before {
     content: '';
     position: absolute;
-    top: 0; bottom: 0;
-    left: 36px;
+    top: 0; bottom: 0; left: 36px;
     width: 1.5px;
-    background: rgba(200, 75, 49, 0.35);
+    background: rgba(200,75,49,0.35);
     pointer-events: none;
     z-index: 1;
   }
@@ -107,9 +109,10 @@
     padding: 16px 18px 20px 48px;
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 20px;
     position: relative;
     z-index: 2;
+    flex: 1;
   }
 
   .s-label {
@@ -118,92 +121,55 @@
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--ink-faint);
-    margin-bottom: 7px;
+    margin-bottom: 6px;
   }
 
-  /* ── Upload zone ── */
+  /* ── Upload ───────────────────────────────────────────── */
   .upload-zone {
     border: 1.5px dashed var(--ink-faint);
     border-radius: 4px;
-    padding: 18px 12px;
+    padding: 16px 10px;
     text-align: center;
     cursor: pointer;
     transition: border-color 0.15s, background 0.15s;
-    background: transparent;
   }
-
-  .upload-zone:hover {
-    border-color: var(--ink);
-    background: rgba(43,37,32,0.04);
-  }
-
-  .upload-zone.dragging {
-    border-color: var(--red);
-    background: rgba(200,75,49,0.05);
-  }
-
-  .upload-zone p {
-    font-size: 12.5px;
-    color: var(--ink-mid);
-    line-height: 1.5;
-  }
-
+  .upload-zone:hover  { border-color: var(--ink); background: rgba(43,37,32,0.04); }
+  .upload-zone.dragging { border-color: var(--red); background: rgba(200,75,49,0.05); }
+  .upload-zone p { font-size: 12.5px; color: var(--ink-mid); line-height: 1.5; }
   .upload-zone strong { color: var(--ink); font-weight: 500; }
-
   #fileInput { display: none; }
 
-  /* ── Mode buttons ── */
-  .mode-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
+  /* ── Mode buttons ─────────────────────────────────────── */
+  .mode-group { display: flex; flex-direction: column; gap: 3px; }
 
   .mode-btn {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 7px 10px;
+    padding: 8px 10px;
     border: 1.5px solid transparent;
     border-radius: 3px;
     background: transparent;
     color: var(--ink-mid);
     font-family: 'DM Sans', sans-serif;
     font-size: 13px;
-    font-weight: 400;
     cursor: pointer;
     transition: all 0.12s;
     text-align: left;
+    -webkit-tap-highlight-color: transparent;
   }
+  .mode-btn:hover { color: var(--ink); background: rgba(43,37,32,0.06); }
+  .mode-btn.active { color: var(--ink); border-color: var(--ink); background: rgba(43,37,32,0.07); font-weight: 500; }
 
-  .mode-btn:hover {
-    color: var(--ink);
-    background: rgba(43,37,32,0.06);
-  }
-
-  .mode-btn.active {
-    color: var(--ink);
-    border-color: var(--ink);
-    background: rgba(43,37,32,0.07);
-    font-weight: 500;
-  }
-
-  .mode-swatch {
-    width: 11px; height: 11px;
-    border-radius: 2px;
-    flex-shrink: 0;
-    border: 1.5px solid currentColor;
-    opacity: 0.7;
-  }
-
+  .mode-swatch { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; border: 1.5px solid currentColor; opacity: 0.7; }
   .mode-btn.active .mode-swatch { opacity: 1; }
   .mode-btn[data-mode="grid"].active .mode-swatch { background: rgba(212,168,67,0.5); border-color: var(--yellow); }
   .mode-btn[data-mode="bank"].active .mode-swatch { background: rgba(200,75,49,0.2); border-color: var(--red); }
 
-  /* ── Solve button ── */
+  /* ── Solve btn ─────────────────────────────────────────── */
   .solve-btn {
     width: 100%;
-    padding: 10px 14px;
+    padding: 11px 14px;
     background: var(--ink);
     color: var(--paper);
     border: none;
@@ -212,45 +178,29 @@
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
-    letter-spacing: 0.2px;
     transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
   }
-
-  .solve-btn:hover { background: #1a1210; }
+  .solve-btn:hover:not(:disabled) { background: #1a1210; }
   .solve-btn:disabled { background: var(--rule); color: var(--ink-faint); cursor: not-allowed; }
 
-  /* ── Status ── */
-  #status {
-    font-size: 12px;
-    color: var(--ink-mid);
-    line-height: 1.6;
-    font-weight: 300;
-  }
-
-  #status.ok   { color: var(--found); }
-  #status.err  { color: var(--red); }
+  #status { font-size: 12px; color: var(--ink-mid); line-height: 1.6; font-weight: 300; }
+  #status.ok { color: var(--found); }
+  #status.err { color: var(--red); }
   #status.working { color: var(--ink); }
 
-  /* ── Word chips ── */
-  #wordList {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    max-height: 180px;
-    overflow-y: auto;
-  }
+  /* ── Word list ─────────────────────────────────────────── */
+  #wordList { display: flex; flex-wrap: wrap; gap: 4px; max-height: 150px; overflow-y: auto; }
 
   .word-chip {
-    font-size: 11.5px;
+    font-size: 11px;
     padding: 2px 7px;
     border-radius: 2px;
     border: 1px solid var(--rule);
     color: var(--ink-faint);
-    background: transparent;
     font-weight: 300;
     letter-spacing: 0.3px;
   }
-
   .word-chip.found {
     border-color: var(--found);
     color: var(--found);
@@ -260,38 +210,13 @@
     text-decoration-color: rgba(74,140,63,0.5);
   }
 
-  /* ── Legend ── */
-  .legend {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
+  /* ── Legend ─────────────────────────────────────────────── */
+  .legend { display: flex; flex-direction: column; gap: 5px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-mid); font-weight: 300; }
+  .legend-bar { width: 20px; height: 4px; border-radius: 1px; flex-shrink: 0; }
 
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--ink-mid);
-    font-weight: 300;
-  }
+  .tip { font-size: 11.5px; color: var(--ink-faint); line-height: 1.65; font-weight: 300; }
 
-  .legend-bar {
-    width: 22px;
-    height: 4px;
-    border-radius: 1px;
-    flex-shrink: 0;
-  }
-
-  /* ── Tip ── */
-  .tip {
-    font-size: 11.5px;
-    color: var(--ink-faint);
-    line-height: 1.65;
-    font-weight: 300;
-  }
-
-  /* ── Clear ── */
   .clear-btn {
     width: 100%;
     padding: 8px;
@@ -303,18 +228,17 @@
     font-size: 12.5px;
     cursor: pointer;
     transition: all 0.12s;
+    margin-top: auto;
+    -webkit-tap-highlight-color: transparent;
   }
-
   .clear-btn:hover { border-color: var(--red); color: var(--red); background: rgba(200,75,49,0.04); }
 
-  /* ── Canvas area ── */
+  /* ── Canvas area ─────────────────────────────────────────── */
   .canvas-area {
     flex: 1;
     position: relative;
     overflow: hidden;
-    background: var(--paper2);
-
-    /* subtle grid like graph paper */
+    background-color: var(--paper2);
     background-image:
       linear-gradient(rgba(43,37,32,0.07) 1px, transparent 1px),
       linear-gradient(90deg, rgba(43,37,32,0.07) 1px, transparent 1px);
@@ -326,40 +250,28 @@
     top: 0; left: 0;
     cursor: crosshair;
     touch-action: none;
+    /* canvas pixel size set by JS; CSS size = 100% */
+    width: 100% !important;
+    height: 100% !important;
   }
 
   .canvas-hint {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     text-align: center;
     pointer-events: none;
     user-select: none;
   }
+  .canvas-hint .hint-icon { font-size: 32px; opacity: 0.18; display: block; margin-bottom: 8px; filter: grayscale(1); }
+  .canvas-hint p { font-size: 13px; color: var(--ink); opacity: 0.28; font-family: 'Playfair Display', serif; }
 
-  .canvas-hint .hint-icon {
-    font-size: 36px;
-    opacity: 0.18;
-    display: block;
-    margin-bottom: 10px;
-    filter: grayscale(1);
-  }
-
-  .canvas-hint p {
-    font-size: 13px;
-    color: var(--ink);
-    opacity: 0.28;
-    font-family: 'Playfair Display', serif;
-  }
-
-  /* ── Progress ── */
+  /* ── Progress ─────────────────────────────────────────────── */
   .progress-wrap {
     position: absolute;
-    bottom: 20px;
-    left: 50%;
+    bottom: 16px; left: 50%;
     transform: translateX(-50%);
-    width: 240px;
+    width: min(240px, 80vw);
     background: var(--paper);
     border: 1.5px solid var(--ink);
     border-radius: 3px;
@@ -367,27 +279,115 @@
     font-size: 12px;
     color: var(--ink-mid);
     display: none;
+    z-index: 10;
   }
-
   .progress-wrap.visible { display: block; }
+  .progress-track { height: 3px; background: var(--rule); border-radius: 1px; margin-top: 7px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--ink); border-radius: 1px; width: 0%; transition: width 0.3s; }
 
-  .progress-track {
-    height: 3px;
-    background: var(--rule);
-    border-radius: 1px;
-    margin-top: 7px;
-    overflow: hidden;
+  /* ── Mobile bottom toolbar ──────────────────────────────────
+     On small screens the sidebar hides, a slim toolbar appears
+     at the bottom with mode pills + a solve button.
+     The full sidebar slides up as a sheet when menu is tapped.
+  ─────────────────────────────────────────────────────────── */
+  .mobile-toolbar {
+    display: none;
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    z-index: 20;
+    background: var(--paper);
+    border-top: 2px solid var(--ink);
+    padding: 10px 14px;
+    gap: 8px;
+    align-items: center;
   }
 
-  .progress-fill {
-    height: 100%;
+  .tb-pills { display: flex; gap: 6px; flex: 1; overflow-x: auto; }
+
+  .tb-pill {
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1.5px solid var(--rule);
+    background: transparent;
+    color: var(--ink-mid);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.12s;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tb-pill.active { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+  .tb-solve {
+    padding: 7px 16px;
     background: var(--ink);
-    border-radius: 1px;
-    width: 0%;
-    transition: width 0.3s;
+    color: var(--paper);
+    border: none;
+    border-radius: 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tb-solve:disabled { background: var(--rule); color: var(--ink-faint); }
+
+  /* ── Sidebar overlay on mobile ───────────────────────────── */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(43,37,32,0.4);
+    z-index: 29;
   }
 
-  /* scrollbar */
+  /* ── Responsive breakpoint ──────────────────────────────── */
+  @media (max-width: 640px) {
+    .tagline { display: none; }
+    .menu-btn { display: flex; align-items: center; justify-content: center; }
+
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 30;
+      transform: translateX(-100%);
+      border-right: 2px solid var(--ink);
+      width: min(300px, 85vw);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+
+    .canvas-area { padding-bottom: 62px; /* room for toolbar */ }
+    .mobile-toolbar { display: flex; }
+
+    /* Close btn inside sidebar on mobile */
+    .sidebar-close {
+      display: flex !important;
+    }
+  }
+
+  .sidebar-close {
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 10px 14px 0;
+    position: relative;
+    z-index: 2;
+  }
+  .sidebar-close button {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--ink-mid);
+    padding: 4px 6px;
+    line-height: 1;
+  }
+
+  /* scrollbars */
   .sidebar::-webkit-scrollbar { width: 3px; }
   .sidebar::-webkit-scrollbar-thumb { background: var(--rule); }
   #wordList::-webkit-scrollbar { width: 3px; }
@@ -397,15 +397,20 @@
 <body>
 
 <header>
-  <span class="wordmark">Word<em>Search</em> Solver</span>
-  <span class="tagline">local OCR · runs entirely in your browser</span>
+  <div class="header-left">
+    <span class="wordmark">Word<em>Search</em> Solver</span>
+    <span class="tagline">local OCR · runs in your browser</span>
+  </div>
+  <button class="menu-btn" id="menuBtn">☰</button>
 </header>
 
 <div class="main">
-  <div class="sidebar">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-close"><button id="sidebarClose">✕</button></div>
     <div class="sidebar-inner">
 
-      <!-- Upload -->
       <div>
         <div class="s-label">Image</div>
         <div class="upload-zone" id="uploadZone">
@@ -414,56 +419,37 @@
         <input type="file" id="fileInput" accept="image/*">
       </div>
 
-      <!-- Mode -->
       <div>
         <div class="s-label">Selection mode</div>
-        <div class="mode-group">
-          <button class="mode-btn active" data-mode="grid">
-            <span class="mode-swatch"></span> Letter grid
-          </button>
-          <button class="mode-btn" data-mode="bank">
-            <span class="mode-swatch"></span> Word bank
-          </button>
-          <button class="mode-btn" data-mode="none">
-            <span class="mode-swatch"></span> View only
-          </button>
+        <div class="mode-group" id="modeGroup">
+          <button class="mode-btn active" data-mode="grid"><span class="mode-swatch"></span> Letter grid</button>
+          <button class="mode-btn" data-mode="bank"><span class="mode-swatch"></span> Word bank</button>
+          <button class="mode-btn" data-mode="none"><span class="mode-swatch"></span> View only</button>
         </div>
-        <p class="tip" style="margin-top:9px;">Draw a rectangle over each section. Drag the corner handles to adjust.</p>
+        <p class="tip" style="margin-top:8px;">Draw a rectangle over each section. Drag corners to adjust.</p>
       </div>
 
-      <!-- Legend -->
       <div>
         <div class="s-label">Regions</div>
         <div class="legend">
-          <div class="legend-item">
-            <div class="legend-bar" style="background:var(--yellow);"></div> Letter grid
-          </div>
-          <div class="legend-item">
-            <div class="legend-bar" style="background:var(--red);opacity:0.7;"></div> Word bank
-          </div>
-          <div class="legend-item">
-            <div class="legend-bar" style="background:var(--found);"></div> Found word
-          </div>
+          <div class="legend-item"><div class="legend-bar" style="background:var(--yellow);"></div> Letter grid</div>
+          <div class="legend-item"><div class="legend-bar" style="background:var(--red);opacity:0.7;"></div> Word bank</div>
+          <div class="legend-item"><div class="legend-bar" style="background:var(--found);"></div> Found word</div>
         </div>
       </div>
 
-      <!-- Solve -->
       <div>
         <div class="s-label">Solve</div>
         <button class="solve-btn" id="solveBtn" disabled>Solve puzzle</button>
         <p id="status" style="margin-top:10px;">Upload an image to get started.</p>
       </div>
 
-      <!-- Word list -->
       <div id="wordListSection" style="display:none;">
         <div class="s-label">Word bank</div>
         <div id="wordList"></div>
       </div>
 
-      <!-- Clear -->
-      <div style="margin-top:auto; padding-top:8px;">
-        <button class="clear-btn" id="clearBtn">Reset</button>
-      </div>
+      <button class="clear-btn" id="clearBtn">Reset</button>
 
     </div>
   </div>
@@ -476,51 +462,65 @@
     <canvas id="mainCanvas"></canvas>
     <div class="progress-wrap" id="progressWrap">
       <span id="progressLabel">Reading image…</span>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
     </div>
+  </div>
+
+  <!-- Mobile bottom toolbar -->
+  <div class="mobile-toolbar" id="mobileToolbar">
+    <div class="tb-pills">
+      <button class="tb-pill active" data-mode="grid">Grid</button>
+      <button class="tb-pill" data-mode="bank">Word Bank</button>
+      <button class="tb-pill" data-mode="none">View</button>
+    </div>
+    <button class="tb-solve" id="tbSolveBtn" disabled>Solve</button>
   </div>
 </div>
 
 <script>
+// ── Canvas setup with devicePixelRatio ───────────────────────────────────────
 const canvas = document.getElementById('mainCanvas');
-const ctx = canvas.getContext('2d');
-const area = document.getElementById('canvasArea');
+const ctx    = canvas.getContext('2d');
+const area   = document.getElementById('canvasArea');
+let dpr = 1;
 
+function resizeCanvas() {
+  dpr = window.devicePixelRatio || 1;
+  const w = area.clientWidth;
+  const h = area.clientHeight;
+  // Physical pixels
+  canvas.width  = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  // CSS size stays the same (set by width:100%/height:100% in CSS)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (img) fitImage();
+  render();
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// ── State ─────────────────────────────────────────────────────────────────────
 let img = null;
 let imgScale = 1, imgOffX = 0, imgOffY = 0;
 let mode = 'grid';
-let drawing = false;
-let drawStart = null;
+let drawing = false, drawStart = null;
 let dragHandle = null;
-
 const regions = { grid: null, bank: null };
-const HANDLE_R = 8;
-
-const COLORS = {
-  grid: '#D4A843',
-  bank: '#C84B31',
-  line: '#4A8C3F'
-};
+const HANDLE_R = window.matchMedia('(pointer:coarse)').matches ? 16 : 9;
+const COLORS = { grid: '#D4A843', bank: '#C84B31' };
 
 const LINE_PALETTE = [
-  'rgba(74,140,63,0.55)',
-  'rgba(212,168,67,0.55)',
-  'rgba(200,75,49,0.5)',
-  'rgba(80,120,200,0.5)',
-  'rgba(160,80,180,0.5)',
-  'rgba(200,130,50,0.5)',
-  'rgba(50,160,180,0.5)',
-  'rgba(180,60,100,0.5)',
+  'rgba(74,140,63,0.52)','rgba(212,168,67,0.52)','rgba(200,75,49,0.48)',
+  'rgba(80,120,200,0.48)','rgba(160,80,180,0.48)','rgba(200,130,50,0.48)',
+  'rgba(50,160,180,0.48)','rgba(180,60,100,0.48)',
 ];
 let colorIdx = 0;
 function nextColor() { return LINE_PALETTE[colorIdx++ % LINE_PALETTE.length]; }
 
 let foundLines = [];
-let gridData = null;
+let gridData   = null;
 
-// ── Upload ──────────────────────────────────────────────────────────────────
+// ── Upload ────────────────────────────────────────────────────────────────────
 const uploadZone = document.getElementById('uploadZone');
 const fileInput  = document.getElementById('fileInput');
 
@@ -528,43 +528,34 @@ uploadZone.addEventListener('click', () => fileInput.click());
 uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragging'); });
 uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragging'));
 uploadZone.addEventListener('drop', e => {
-  e.preventDefault();
-  uploadZone.classList.remove('dragging');
-  if (e.dataTransfer.files[0]?.type.startsWith('image/')) loadImage(e.dataTransfer.files[0]);
+  e.preventDefault(); uploadZone.classList.remove('dragging');
+  if (e.dataTransfer.files[0]?.type.startsWith('image/')) loadFile(e.dataTransfer.files[0]);
 });
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadImage(fileInput.files[0]); });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
 
-function loadImage(file) {
+function loadFile(file) {
   const reader = new FileReader();
   reader.onload = ev => {
     const i = new Image();
     i.onload = () => {
       img = i;
       regions.grid = regions.bank = null;
-      foundLines = [];
-      gridData = null;
-      colorIdx = 0;
+      foundLines = []; gridData = null; colorIdx = 0;
       document.getElementById('hint').style.display = 'none';
       document.getElementById('wordListSection').style.display = 'none';
       document.getElementById('wordList').innerHTML = '';
       setStatus('Image loaded. Draw boxes around the grid and word bank.');
       resizeCanvas();
       render();
-      document.getElementById('solveBtn').disabled = false;
+      setSolveBtns(false);
+      closeSidebar();
     };
     i.src = ev.target.result;
   };
   reader.readAsDataURL(file);
 }
 
-// ── Canvas sizing ────────────────────────────────────────────────────────────
-function resizeCanvas() {
-  canvas.width  = area.clientWidth;
-  canvas.height = area.clientHeight;
-  if (img) fitImage();
-  render();
-}
-
+// ── Fit image ─────────────────────────────────────────────────────────────────
 function fitImage() {
   const pw = area.clientWidth, ph = area.clientHeight;
   imgScale = Math.min(pw / img.width, ph / img.height) * 0.92;
@@ -572,26 +563,20 @@ function fitImage() {
   imgOffY = (ph - img.height * imgScale) / 2;
 }
 
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
-
-// ── Coords ───────────────────────────────────────────────────────────────────
+// ── Coords ────────────────────────────────────────────────────────────────────
 function canvasToImg(cx, cy) { return { x: (cx - imgOffX) / imgScale, y: (cy - imgOffY) / imgScale }; }
 function imgToCanvas(ix, iy) { return { x: ix * imgScale + imgOffX, y: iy * imgScale + imgOffY }; }
 
-// ── Render ───────────────────────────────────────────────────────────────────
+// ── Render ────────────────────────────────────────────────────────────────────
 function render() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const w = area.clientWidth, h = area.clientHeight;
+  ctx.clearRect(0, 0, w, h);
   if (!img) return;
 
-  // Drop shadow under image
-  ctx.shadowColor = 'rgba(43,37,32,0.18)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 4;
+  ctx.shadowColor = 'rgba(43,37,32,0.15)';
+  ctx.shadowBlur = 16; ctx.shadowOffsetY = 3;
   ctx.drawImage(img, imgOffX, imgOffY, img.width * imgScale, img.height * imgScale);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
   for (const ln of foundLines) drawWordLine(ln);
   for (const [key, reg] of Object.entries(regions)) {
@@ -601,84 +586,68 @@ function render() {
 
 function drawRegion(reg, color, label) {
   const pts = reg.corners.map(c => imgToCanvas(c.x, c.y));
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  ctx.fillStyle = color + '1A'; ctx.fill();
 
   ctx.beginPath();
   ctx.moveTo(pts[0].x, pts[0].y);
   for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
   ctx.closePath();
-  ctx.fillStyle = color + '1A';
-  ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
 
-  ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
-  ctx.closePath();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([5, 3]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Label tag
   ctx.fillStyle = color;
   ctx.font = '500 11px DM Sans, sans-serif';
   ctx.fillText(label, pts[0].x + 5, pts[0].y - 6);
 
-  // Handles
+  const hr = HANDLE_R;
   for (const p of pts) {
+    ctx.beginPath(); ctx.arc(p.x, p.y, hr, 0, Math.PI*2);
+    ctx.fillStyle = '#F7F4EE'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, HANDLE_R, 0, Math.PI * 2);
-    ctx.fillStyle = '#F7F4EE';
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(p.x - 3.5, p.y); ctx.lineTo(p.x + 3.5, p.y);
-    ctx.moveTo(p.x, p.y - 3.5); ctx.lineTo(p.x, p.y + 3.5);
+    ctx.moveTo(p.x-3.5,p.y); ctx.lineTo(p.x+3.5,p.y);
+    ctx.moveTo(p.x,p.y-3.5); ctx.lineTo(p.x,p.y+3.5);
     ctx.stroke();
   }
 }
 
 function drawWordLine(ln) {
   if (!regions.grid || !gridData) return;
-  const { r1, c1, r2, c2, color } = ln;
+  const { r1,c1,r2,c2,color } = ln;
   const rows = gridData.length;
   const cols = Math.max(...gridData.map(r => r.length));
   const corners = regions.grid.corners;
 
   function cellCenter(row, col) {
-    const u = (col + 0.5) / cols;
-    const v = (row + 0.5) / rows;
-    const [TL, TR, BR, BL] = corners;
-    const x = TL.x*(1-u)*(1-v) + TR.x*u*(1-v) + BR.x*u*v + BL.x*(1-u)*v;
-    const y = TL.y*(1-u)*(1-v) + TR.y*u*(1-v) + BR.y*u*v + BL.y*(1-u)*v;
+    const u = (col+0.5)/cols, v = (row+0.5)/rows;
+    const [TL,TR,BR,BL] = corners;
+    const x = TL.x*(1-u)*(1-v)+TR.x*u*(1-v)+BR.x*u*v+BL.x*(1-u)*v;
+    const y = TL.y*(1-u)*(1-v)+TR.y*u*(1-v)+BR.y*u*v+BL.y*(1-u)*v;
     return imgToCanvas(x, y);
   }
 
-  const p1 = cellCenter(r1, c1);
-  const p2 = cellCenter(r2, c2);
+  const p1 = cellCenter(r1,c1), p2 = cellCenter(r2,c2);
+  const cellW = (imgToCanvas(corners[1].x,corners[1].y).x - imgToCanvas(corners[0].x,corners[0].y).x) / cols;
+  const lw = Math.max(8, cellW * 0.7);
 
-  const cellW = (imgToCanvas(corners[1].x, corners[1].y).x - imgToCanvas(corners[0].x, corners[0].y).x) / cols;
-  const lw = Math.max(6, cellW * 0.72);
-
-  ctx.beginPath();
-  ctx.moveTo(p1.x, p1.y);
-  ctx.lineTo(p2.x, p2.y);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.lineCap = 'round';
-  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y);
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
 }
 
-// ── Interaction ──────────────────────────────────────────────────────────────
+// ── Pointer interaction ───────────────────────────────────────────────────────
 function getPos(e) {
   const rect = canvas.getBoundingClientRect();
   const src  = e.touches ? e.touches[0] : e;
-  return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+  // Convert CSS pixels → logical pixels (canvas is CSS-sized via 100%)
+  return {
+    x: (src.clientX - rect.left),
+    y: (src.clientY - rect.top)
+  };
 }
 
 function findHandle(cx, cy) {
@@ -686,27 +655,26 @@ function findHandle(cx, cy) {
     if (!reg) continue;
     for (let i = 0; i < 4; i++) {
       const p = imgToCanvas(reg.corners[i].x, reg.corners[i].y);
-      if (Math.hypot(cx - p.x, cy - p.y) < HANDLE_R + 5) return { region: key, idx: i };
+      if (Math.hypot(cx-p.x, cy-p.y) < HANDLE_R + 6) return { region: key, idx: i };
     }
   }
   return null;
 }
 
 canvas.addEventListener('mousedown',  onDown);
-canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive:false });
 
 function onDown(e) {
   if (!img) return;
   const pos = getPos(e);
   const h = findHandle(pos.x, pos.y);
-  if (h) { dragHandle = h; canvas.style.cursor = 'grabbing'; return; }
+  if (h) { dragHandle = h; return; }
   if (mode === 'none') return;
-  drawing = true;
-  drawStart = canvasToImg(pos.x, pos.y);
+  drawing = true; drawStart = canvasToImg(pos.x, pos.y);
 }
 
 canvas.addEventListener('mousemove',  onMove);
-canvas.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e); }, { passive: false });
+canvas.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e); }, { passive:false });
 
 function onMove(e) {
   if (!img) return;
@@ -714,127 +682,108 @@ function onMove(e) {
 
   if (dragHandle) {
     regions[dragHandle.region].corners[dragHandle.idx] = canvasToImg(pos.x, pos.y);
-    foundLines = [];
-    render();
-    return;
+    foundLines = []; render(); return;
   }
-
-  if (!drawing) {
-    canvas.style.cursor = findHandle(pos.x, pos.y) ? 'grab' : (mode === 'none' ? 'default' : 'crosshair');
-    return;
-  }
+  if (!drawing) return;
 
   const cur = canvasToImg(pos.x, pos.y);
   render();
   const s = imgToCanvas(drawStart.x, drawStart.y);
   const c = imgToCanvas(cur.x, cur.y);
   const col = mode === 'grid' ? COLORS.grid : COLORS.bank;
-  ctx.strokeStyle = col;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([5, 3]);
-  ctx.strokeRect(s.x, s.y, c.x - s.x, c.y - s.y);
-  ctx.setLineDash([]);
-  ctx.fillStyle = col + '18';
-  ctx.fillRect(s.x, s.y, c.x - s.x, c.y - s.y);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+  ctx.setLineDash([5,3]); ctx.strokeRect(s.x,s.y,c.x-s.x,c.y-s.y); ctx.setLineDash([]);
+  ctx.fillStyle = col+'18'; ctx.fillRect(s.x,s.y,c.x-s.x,c.y-s.y);
 }
 
 canvas.addEventListener('mouseup',  onUp);
-canvas.addEventListener('touchend', e => { e.preventDefault(); onUp(e); }, { passive: false });
+canvas.addEventListener('touchend', e => { e.preventDefault(); onUp(e); }, { passive:false });
 
 function onUp(e) {
-  canvas.style.cursor = 'crosshair';
   if (dragHandle) { dragHandle = null; render(); return; }
   if (!drawing) return;
   drawing = false;
 
-  const src = e.changedTouches ? e.changedTouches[0] : e;
+  const src  = e.changedTouches ? e.changedTouches[0] : e;
   const rect = canvas.getBoundingClientRect();
   const end  = canvasToImg(src.clientX - rect.left, src.clientY - rect.top);
 
-  const x1 = Math.min(drawStart.x, end.x), y1 = Math.min(drawStart.y, end.y);
-  const x2 = Math.max(drawStart.x, end.x), y2 = Math.max(drawStart.y, end.y);
+  const x1 = Math.min(drawStart.x,end.x), y1 = Math.min(drawStart.y,end.y);
+  const x2 = Math.max(drawStart.x,end.x), y2 = Math.max(drawStart.y,end.y);
+  if (x2-x1 < 10 || y2-y1 < 10) { render(); return; }
 
-  if (x2 - x1 < 10 || y2 - y1 < 10) { render(); return; }
-
-  regions[mode] = {
-    corners: [
-      { x: x1, y: y1 }, { x: x2, y: y1 },
-      { x: x2, y: y2 }, { x: x1, y: y2 }
-    ]
-  };
-  foundLines = [];
-  gridData = null;
+  regions[mode] = { corners: [{x:x1,y:y1},{x:x2,y:y1},{x:x2,y:y2},{x:x1,y:y2}] };
+  foundLines = []; gridData = null;
   render();
   setStatus(`${mode === 'grid' ? 'Grid' : 'Word bank'} selected. Drag corners to refine.`);
-  updateSolveBtn();
+  if (regions.grid && regions.bank) setSolveBtns(false);
+  else updateSolveState();
 }
 
-// ── Mode buttons ─────────────────────────────────────────────────────────────
-document.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    mode = btn.dataset.mode;
-    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-  });
-});
+// ── Mode buttons (sidebar + toolbar) ─────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  document.querySelectorAll('.tb-pill').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+}
+
+document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+document.querySelectorAll('.tb-pill').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
 
 // ── Solve ─────────────────────────────────────────────────────────────────────
 document.getElementById('solveBtn').addEventListener('click', solve);
+document.getElementById('tbSolveBtn').addEventListener('click', solve);
 
-function updateSolveBtn() {
-  document.getElementById('solveBtn').disabled = !(regions.grid && regions.bank);
+function updateSolveState() {
+  const ok = !!(regions.grid && regions.bank);
+  setSolveBtns(!ok);
+}
+
+function setSolveBtns(disabled) {
+  document.getElementById('solveBtn').disabled = disabled;
+  document.getElementById('tbSolveBtn').disabled = disabled;
 }
 
 async function solve() {
   if (!regions.grid || !regions.bank) { setStatus('Draw both regions first.', 'err'); return; }
   setStatus('Running OCR…', 'working');
   showProgress(true, 'Reading letter grid…', 5);
-  document.getElementById('solveBtn').disabled = true;
+  setSolveBtns(true);
 
   try {
     const gridImg = cropRegion(regions.grid);
     const bankImg = cropRegion(regions.bank);
-
     const gridText = await runOCR(gridImg, 'grid', 5, 50);
     showProgress(true, 'Reading word bank…', 52);
     const bankText = await runOCR(bankImg, 'bank', 52, 92);
-    showProgress(true, 'Solving…', 95);
+    showProgress(true, 'Solving…', 96);
 
     const grid  = parseGrid(gridText);
     const words = parseWordBank(bankText);
-
-    console.log('Grid:', grid);
-    console.log('Words:', words);
+    console.log('Grid:', grid, 'Words:', words);
 
     if (!grid.length || !words.length) {
-      setStatus('OCR found no usable text. Try tighter region boxes.', 'err');
-      showProgress(false);
-      document.getElementById('solveBtn').disabled = false;
-      return;
+      setStatus('OCR found no text. Try tighter region boxes.', 'err');
+      showProgress(false); setSolveBtns(false); return;
     }
 
-    gridData   = grid;
-    foundLines = [];
-    colorIdx   = 0;
+    gridData = grid; foundLines = []; colorIdx = 0;
     const results = searchAllWords(grid, words);
 
-    const wordListEl = document.getElementById('wordList');
-    wordListEl.innerHTML = '';
+    const listEl = document.getElementById('wordList');
+    listEl.innerHTML = '';
     document.getElementById('wordListSection').style.display = 'block';
 
     let found = 0;
     for (const w of words) {
       const chip = document.createElement('div');
-      chip.className = 'word-chip';
-      chip.textContent = w;
+      chip.className = 'word-chip'; chip.textContent = w;
       const hit = results.find(r => r.word === w);
       if (hit) {
-        chip.classList.add('found');
-        found++;
-        const col = nextColor();
-        foundLines.push({ r1: hit.r1, c1: hit.c1, r2: hit.r2, c2: hit.c2, color: col });
+        chip.classList.add('found'); found++;
+        foundLines.push({ r1:hit.r1,c1:hit.c1,r2:hit.r2,c2:hit.c2, color: nextColor() });
       }
-      wordListEl.appendChild(chip);
+      listEl.appendChild(chip);
     }
 
     render();
@@ -845,7 +794,7 @@ async function solve() {
     setStatus('Error: ' + err.message, 'err');
     showProgress(false);
   }
-  document.getElementById('solveBtn').disabled = false;
+  setSolveBtns(false);
 }
 
 // ── OCR ───────────────────────────────────────────────────────────────────────
@@ -858,24 +807,26 @@ async function runOCR(dataUrl, type, progStart, progEnd) {
       }
     }
   });
-  const config = type === 'grid'
-    ? { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', preserve_interword_spaces: '1' }
-    : { tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ' };
-  await worker.setParameters(config);
-  const { data: { text } } = await worker.recognize(dataUrl);
+  const cfg = type === 'grid'
+    ? { tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ', preserve_interword_spaces:'1' }
+    : { tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ' };
+  await worker.setParameters(cfg);
+  const { data:{text} } = await worker.recognize(dataUrl);
   await worker.terminate();
   return text;
 }
 
 // ── Crop ──────────────────────────────────────────────────────────────────────
 function cropRegion(reg) {
-  const xs = reg.corners.map(c => c.x), ys = reg.corners.map(c => c.y);
-  const x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys));
-  const w = Math.ceil(Math.max(...xs)) - x, h = Math.ceil(Math.max(...ys)) - y;
+  const xs = reg.corners.map(c=>c.x), ys = reg.corners.map(c=>c.y);
+  const x  = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys));
+  const w  = Math.ceil(Math.max(...xs))-x, h = Math.ceil(Math.max(...ys))-y;
+  // Use 3× for OCR quality on high-DPR or zoomed-out images
+  const scale = Math.max(3, dpr * 2);
   const tmp = document.createElement('canvas');
-  tmp.width = w * 2; tmp.height = h * 2;
+  tmp.width = w * scale; tmp.height = h * scale;
   const tc = tmp.getContext('2d');
-  tc.scale(2, 2);
+  tc.scale(scale, scale);
   tc.drawImage(img, -x, -y);
   return tmp.toDataURL('image/png');
 }
@@ -883,21 +834,18 @@ function cropRegion(reg) {
 // ── Parse ─────────────────────────────────────────────────────────────────────
 function parseGrid(text) {
   return text.split('\n')
-    .map(l => l.replace(/[^A-Za-z]/g, '').toUpperCase().split(''))
+    .map(l => l.replace(/[^A-Za-z]/g,'').toUpperCase().split(''))
     .filter(r => r.length > 0);
 }
-
 function parseWordBank(text) {
-  const words = text.toUpperCase().match(/[A-Z]{2,}/g) || [];
-  return [...new Set(words)];
+  return [...new Set((text.toUpperCase().match(/[A-Z]{2,}/g) || []))];
 }
 
 // ── Solver ────────────────────────────────────────────────────────────────────
 const DIRS = [[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
 
 function searchAllWords(grid, words) {
-  const rows = grid.length;
-  const results = [];
+  const rows = grid.length, results = [];
   for (const word of words) {
     const hit = findWord(grid, word, rows);
     if (hit) results.push({ word, ...hit });
@@ -907,17 +855,15 @@ function searchAllWords(grid, words) {
 
 function findWord(grid, word, rows) {
   for (let r = 0; r < rows; r++) {
-    const rowLen = grid[r]?.length || 0;
-    for (let c = 0; c < rowLen; c++) {
-      for (const [dr, dc] of DIRS) {
-        let match = true;
+    const rlen = grid[r]?.length || 0;
+    for (let c = 0; c < rlen; c++) {
+      for (const [dr,dc] of DIRS) {
+        let ok = true;
         for (let k = 0; k < word.length; k++) {
-          const nr = r + dr*k, nc = c + dc*k;
-          if (nr < 0 || nr >= rows || nc < 0 || nc >= (grid[nr]?.length || 0) || grid[nr][nc] !== word[k]) {
-            match = false; break;
-          }
+          const nr=r+dr*k, nc=c+dc*k;
+          if (nr<0||nr>=rows||nc<0||nc>=(grid[nr]?.length||0)||grid[nr][nc]!==word[k]) { ok=false; break; }
         }
-        if (match) return { r1: r, c1: c, r2: r+dr*(word.length-1), c2: c+dc*(word.length-1) };
+        if (ok) return { r1:r,c1:c, r2:r+dr*(word.length-1),c2:c+dc*(word.length-1) };
       }
     }
   }
@@ -925,35 +871,48 @@ function findWord(grid, word, rows) {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-function setStatus(msg, type = '') {
+function setStatus(msg, type='') {
   const el = document.getElementById('status');
-  el.textContent = msg;
-  el.className = type;
+  el.textContent = msg; el.className = type;
 }
-
-function showProgress(visible, label = '', pct = 0) {
-  const wrap = document.getElementById('progressWrap');
-  wrap.classList.toggle('visible', visible);
+function showProgress(visible, label='', pct=0) {
+  document.getElementById('progressWrap').classList.toggle('visible', visible);
   if (visible) {
     document.getElementById('progressLabel').textContent = label;
     document.getElementById('progressFill').style.width = pct + '%';
   }
 }
 
+// ── Mobile sidebar ────────────────────────────────────────────────────────────
+const sidebar  = document.getElementById('sidebar');
+const overlay  = document.getElementById('sidebarOverlay');
+
+document.getElementById('menuBtn').addEventListener('click', () => {
+  sidebar.classList.add('open');
+  overlay.classList.add('open');
+});
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('open');
+}
+document.getElementById('sidebarClose').addEventListener('click', closeSidebar);
+overlay.addEventListener('click', closeSidebar);
+
+// ── Clear ─────────────────────────────────────────────────────────────────────
 document.getElementById('clearBtn').addEventListener('click', () => {
-  img = null;
-  regions.grid = regions.bank = null;
-  foundLines = [];
-  gridData = null;
-  colorIdx = 0;
+  img = null; regions.grid = regions.bank = null;
+  foundLines = []; gridData = null; colorIdx = 0;
   document.getElementById('hint').style.display = 'block';
   document.getElementById('wordListSection').style.display = 'none';
   document.getElementById('wordList').innerHTML = '';
-  document.getElementById('solveBtn').disabled = true;
+  setSolveBtns(true);
   fileInput.value = '';
   setStatus('Upload an image to get started.');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 });
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+resizeCanvas();
 </script>
 </body>
 </html>
